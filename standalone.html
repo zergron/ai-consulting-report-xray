@@ -666,7 +666,7 @@ h1{grid-column:1; align-self:end}
       </div>
 
       <div class="panel-head">
-        <h2>[본문 붙여넣기]</h2>
+        <h2>본문 직접 붙여넣기</h2>
         <span class="count" id="charCount">0자</span>
       </div>
       <textarea id="docInput" spellcheck="false" aria-label="보고서 본문 입력"
@@ -1648,7 +1648,7 @@ if (typeof window !== 'undefined') {
     state.result = null;
     state.stale = false;
     root.innerHTML = '<div class="empty"><strong>아직 검사한 보고서가 없습니다.</strong>' +
-      '보고서 본문을 붙여 넣고 [보고서 검사]를 누르면, 가장 먼저 보완할 문장과 확인 질문이 표시됩니다.</div>';
+      '보고서를 첨부하거나 본문을 붙여 넣으면, 가장 먼저 보완할 문장과 확인 질문이 표시됩니다.</div>';
     $('printSheet').innerHTML = '';
   }
 
