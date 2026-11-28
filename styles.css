@@ -47,11 +47,15 @@ h1 .xray{color:var(--mint)}
   .panel{padding:18px}
   textarea{min-height:300px}
   .check-body{padding:2px 16px 18px 16px}
-  .check summary{flex-wrap:wrap; gap:8px 10px}
-  .mname{flex:1 1 auto; min-width:0}
+  .check summary{
+    display:grid; grid-template-columns:32px minmax(0,1fr) auto;
+    align-items:center; gap:4px 10px; padding:14px 16px; min-height:52px;
+  }
+  .mid{min-width:0}
+  .mname{flex:none; line-height:1.45; word-break:keep-all; overflow-wrap:anywhere}
+  .pill{justify-self:end}
   .row .btn{flex:1 1 140px}
   .actions .btn{flex:1 1 100%}
-  .btn-xs{min-height:40px; font-size:14px}
   .ask .qtext,.why,.draft-text,.rcard blockquote.src,.check-body .reason{word-break:keep-all; overflow-wrap:anywhere}
   .cond{grid-template-columns:1fr; gap:6px}
 }
@@ -81,6 +85,9 @@ textarea:focus{border-color:var(--teal); outline:none; box-shadow:0 0 0 3px rgba
 .btn-ghost:hover{background:#F4F0EA}
 .btn.small{min-height:40px; font-size:14.5px; padding:0 14px; font-weight:600}
 .btn-xs{min-height:34px; font-size:13.5px; padding:0 11px; border-radius:6px; background:#fff}
+@media (max-width:1000px){
+  .btn-xs{min-height:40px; font-size:14px; padding:0 12px}
+}
 
 .sample{margin-top:20px; padding-top:18px; border-top:1px dashed var(--line)}
 .sample-title{font-size:14px; color:var(--muted); margin-bottom:10px}
