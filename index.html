@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 도입 컨설팅 보고서 X-ray</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<header class="site-head no-print">
+  <div class="head-inner">
+    <h1>AI 도입 컨설팅 보고서 <span class="xray">X-ray</span></h1>
+    <p class="tagline">고객사에 보고서를 제출하기 전, AI 도입 근거와 실행조건이 빠진 문장을 찾습니다.</p>
+    <div class="head-rule"></div>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="col-input no-print" aria-label="보고서 입력">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>보고서 본문</h2>
+        <span class="count" id="charCount">0자</span>
+      </div>
+      <textarea id="docInput" spellcheck="false" aria-label="보고서 본문 입력"
+        placeholder="검사할 보고서 본문을 붙여 넣으세요. AI 도입 근거, 개선과제, 파일럿 실행계획이 담긴 문단이면 됩니다."></textarea>
+      <div class="row">
+        <button type="button" class="btn btn-primary" id="btnRun">보고서 검사</button>
+        <button type="button" class="btn" id="btnReset">초기화</button>
+      </div>
+      <div class="sample">
+        <p class="sample-title">가상 기업 한울정밀 시연</p>
+        <div class="row">
+          <button type="button" class="btn btn-ghost" id="btnSampleA">AI 초안 검사</button>
+          <button type="button" class="btn btn-ghost" id="btnSampleB">보완본 검사</button>
+        </div>
+        <p class="hint">샘플 버튼은 입력과 검사를 함께 실행합니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="col-result" id="resultRoot" aria-live="polite">
+    <div class="empty">
+      <strong>아직 검사한 보고서가 없습니다.</strong>
+      보고서 본문을 붙여 넣고 [보고서 검사]를 누르면, 가장 먼저 보완할 문장과 확인 질문이 표시됩니다.
+    </div>
+  </section>
+</main>
+
+<section id="printSheet" class="ps" aria-hidden="true"></section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="copyModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="copyTitle">
+    <h3 id="copyTitle">복사할 내용</h3>
+    <p>이 환경에서는 자동 복사가 차단되었습니다. 아래 텍스트를 직접 선택해 복사하세요.</p>
+    <textarea id="copyArea" readonly></textarea>
+    <div class="row">
+      <button type="button" class="btn" id="copyClose">닫기</button>
+    </div>
+  </div>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>
