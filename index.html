@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>컨설팅 보고서 X-Ray — AI 도입 보고서 품질 진단</title>
-<link rel="stylesheet" href="./styles.css?v=16">
+<link rel="stylesheet" href="./styles.css?v=17">
 </head>
 <body>
 
@@ -23,8 +23,8 @@
     <div class="panel">
       <div class="att-zone" id="attZone">
         <h2 class="att-title">검사할 보고서를 첨부하세요</h2>
-        <p class="att-desc">파일을 여기에 끌어 놓거나 선택하면 본문을 읽고 바로 검사합니다.</p>
-        <button type="button" class="btn btn-primary btn-attach" id="btnAttach">보고서 첨부</button>
+        <p class="att-desc" id="attDesc">파일을 여기에 끌어 놓거나 선택하면 본문을 읽고 바로 검사합니다.</p>
+        <button type="button" class="btn btn-primary btn-attach" id="btnAttach" aria-describedby="attDesc">보고서 첨부</button>
         <p class="att-hint">PPTX · DOCX · XLSX · HWPX · PDF · TXT</p>
         <input type="file" id="fileInput" accept=".pptx,.docx,.xlsx,.hwpx,.pdf,.txt,.md,.csv" hidden>
       </div>
@@ -42,7 +42,7 @@
         <div class="att-file">
           <span class="att-badge" id="attBadge">PPTX</span>
           <strong id="attName">—</strong>
-          <span class="att-meta" id="attMeta"></span>
+          <span class="att-meta" id="attMeta" role="status" aria-live="polite"></span>
         </div>
         <div class="row att-actions">
           <button type="button" class="btn btn-ghost" id="btnShowText">추출 본문 보기</button>
@@ -165,6 +165,6 @@
   </div>
 </div>
 
-<script src="./app.js?v=16"></script>
+<script src="./app.js?v=17"></script>
 </body>
 </html>

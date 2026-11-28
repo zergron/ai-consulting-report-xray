@@ -611,3 +611,16 @@ h1{grid-column:1; align-self:end}
 @media (max-width:700px){
   .check-body{padding:4px 16px 16px}
 }
+
+/* ---------- 첨부 델타 (2026-11-28) ----------
+   .layout이 파일 뒤쪽에서 2단으로 재정의되어 1000px 이하 스택 규칙이 무효였습니다. */
+@media (max-width:1000px){
+  .layout{grid-template-columns:1fr; padding:14px 14px 44px; gap:16px}
+  .col-input{position:static}
+}
+.att-steps li.err{color:var(--need); font-weight:700}
+.att-steps li.err .dot{background:#F2D9D2; box-shadow:0 0 0 4px rgba(166,63,45,.10)}
+.att-actions #btnDetach{
+  flex:0 0 auto; background:none; border-color:transparent; color:var(--need);
+  text-decoration:underline; text-underline-offset:2px;
+}

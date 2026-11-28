@@ -1146,12 +1146,20 @@ if (typeof window !== 'undefined') {
     return new Uint8Array(await new Response(stream).arrayBuffer());
   }
 
+  /* XML 문자 참조 해석: openpyxl 등은 한글을 &#54637; 형태로 저장한다 */
+  function xmlUnescape(s) {
+    return s.replace(/&#x([0-9a-fA-F]+);/g, function (_, h) { return String.fromCodePoint(parseInt(h, 16)); })
+            .replace(/&#(\d+);/g, function (_, d) { return String.fromCodePoint(parseInt(d, 10)); })
+            .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+  }
+
   function xmlToText(xml) {
     var txt = new TextDecoder('utf-8').decode(xml);
     var paras = txt.split(/<\/a:p>/);
     return paras.map(function (p) {
       var m = p.match(/<a:t>[\s\S]*?<\/a:t>/g) || [];
-      return m.map(function (t) { return t.replace(/<[^>]+>/g, ''); }).join(' ').trim();
+      return m.map(function (t) { return xmlUnescape(t.replace(/<[^>]+>/g, '')); }).join(' ').trim();
     }).filter(Boolean).join('\n');
   }
 
@@ -1194,7 +1202,7 @@ if (typeof window !== 'undefined') {
     return paras.map(function (p) {
       var out = '', m;
       re.lastIndex = 0;
-      while ((m = re.exec(p))) out += m[1].replace(/<[^>]+>/g, '');
+      while ((m = re.exec(p))) out += xmlUnescape(m[1].replace(/<[^>]+>/g, ''));
       return out.replace(/\s+/g, ' ').trim();
     }).filter(Boolean).join('\n');
   }
@@ -1211,7 +1219,7 @@ if (typeof window !== 'undefined') {
       var sx = new TextDecoder('utf-8').decode(await inflateEntry(b, idx['xl/sharedStrings.xml']));
       shared = sx.split(/<\/si>/).map(function (si) {
         var m = si.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || [];
-        return m.map(function (t) { return t.replace(/<[^>]+>/g, ''); }).join('');
+        return m.map(function (t) { return xmlUnescape(t.replace(/<[^>]+>/g, '')); }).join('');
       });
     }
     var sheets = Object.keys(idx).filter(function (n) { return /^xl\/worksheets\/sheet\d+\.xml$/.test(n); }).sort();
@@ -1225,7 +1233,7 @@ if (typeof window !== 'undefined') {
         var vals = cells.map(function (c) {
           var v = (c.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
           var t = (c.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1];
-          if (t !== undefined) return t.replace(/<[^>]+>/g, '');
+          if (t !== undefined) return xmlUnescape(t.replace(/<[^>]+>/g, ''));
           if (v === undefined) return '';
           if (/t="s"/.test(c)) return shared[parseInt(v, 10)] || '';
           return v;
@@ -1279,14 +1287,20 @@ if (typeof window !== 'undefined') {
     }
     text = text.replace(/\\[()\\]/g, ' ').replace(/[ \t]+/g, ' ').trim();
     if (text.replace(/\s/g, '').length < 30) {
-      throw new Error('PDF에서 글자를 읽지 못했습니다. 스캔 이미지 PDF이거나 글꼴이 암호화된 경우입니다. 텍스트를 복사해 붙여넣어 주세요.');
+      throw new Error('PDF 본문을 읽지 못했습니다. 현재 한글 PDF(글꼴이 글자 코드로만 저장된 경우)와 일부 압축 방식은 지원되지 않습니다. 어려우면 본문을 복사해 붙여넣어 주세요.');
     }
     return '[PDF]\n' + text;
   }
 
   async function readUpload(file) {
     var name = (file.name || '').toLowerCase();
-    if (/\.(txt|md|csv)$/.test(name)) return await file.text();
+    if (/\.(txt|md|csv)$/.test(name)) {
+      var rawTxt = await file.text();
+      if ((rawTxt.match(/\uFFFD/g) || []).length > 3) {
+        throw new Error('파일 인코딩을 읽지 못했습니다. UTF-8로 저장한 뒤 다시 올려 주세요.');
+      }
+      return rawTxt;
+    }
     if (/\.pptx$/.test(name)) return await pptxToText(file);
     if (/\.docx$/.test(name)) return await docxToText(file);
     if (/\.xlsx$/.test(name)) return await xlsxToText(file);
@@ -1308,8 +1322,10 @@ if (typeof window !== 'undefined') {
     box.hidden = false;
     box.querySelectorAll('li').forEach(function (li) {
       var d = li.getAttribute('data-step');
+      var si = on ? on.indexOf(step) : -1, end = si > -1 ? si : 99;
       li.classList.toggle('on', d === step);
-      li.classList.toggle('passed', on && on.indexOf(d) > -1 && on.indexOf(d) < on.indexOf(step));
+      li.classList.remove('err');
+      li.classList.toggle('passed', !!on && on.indexOf(d) > -1 && on.indexOf(d) < end);
     });
   }
   function attStageHide() { var b = $('attStage'); if (b) { b.hidden = true; } }
@@ -1361,8 +1377,10 @@ if (typeof window !== 'undefined') {
         text.replace(/\s/g, '').length + '자 · ' + res.score + '/' + res.max + ' 검사 완료';
     })['catch'](function (e) {
       if (seq !== uploadSeq) return;
-      attStageHide();
-      $('attMeta').textContent = '읽지 못했습니다';
+      attStage('extract', ['read']);
+      var failLi = document.querySelector('#attStage li[data-step="extract"]');
+      if (failLi) failLi.classList.add('err');
+      $('attMeta').textContent = '본문 추출 실패';
       toast((e && e.message) || '파일을 읽지 못했습니다.');
     });
   }
