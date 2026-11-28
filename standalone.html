@@ -385,6 +385,10 @@ table.simtab td.qty{font-weight:700; white-space:nowrap}
 
 .btn-file{border-style:dashed; color:var(--muted)}
 .btn-file:hover{color:var(--ink); border-color:var(--ink); box-shadow:none}
+
+.btn-file{grid-column:1 / -1; width:100%; margin-top:8px; background:#F2FBF8; border:1.5px dashed #9FD9C9; color:#18343B; font-weight:600}
+.btn-file:hover{background:#E7F7F1; border-color:#18343B; box-shadow:none}
+#docInput.drop-hover{border-color:#18343B; background:#F2FBF8; box-shadow:inset 0 0 0 2px #A9E5D8}
 </style>
 </head>
 <body>
@@ -411,7 +415,7 @@ table.simtab td.qty{font-weight:700; white-space:nowrap}
       <div class="row">
         <button type="button" class="btn btn-primary" id="btnRun">보고서 검사</button>
         <button type="button" class="btn" id="btnReset">초기화</button>
-        <button type="button" class="btn btn-file" id="btnFile">문서 올리기</button>
+        <button type="button" class="btn btn-file" id="btnFile">📎 문서 첨부 (PPTX·DOCX·XLSX·PDF·HWPX·TXT)</button>
         <input type="file" id="fileInput" accept=".pptx,.docx,.xlsx,.hwpx,.pdf,.txt,.md,.csv" hidden>
       </div>
       <div class="sample">
@@ -1817,6 +1821,28 @@ if (typeof window !== 'undefined') {
     if (/\.hwp$/.test(name)) throw new Error('구형 .hwp는 지원하지 않습니다. 한글에서 .hwpx 또는 PDF로 저장해 올려 주세요.');
     throw new Error('지원하지 않는 형식입니다. PPTX · DOCX · XLSX · HWPX · PDF · TXT를 올려 주세요.');
   }
+
+
+  /* ---- 끌어다 놓기 ---- */
+  (function () {
+    var ta = $('docInput');
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      ta.addEventListener(ev, function (e) { e.preventDefault(); ta.classList.add('drop-hover'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      ta.addEventListener(ev, function (e) { e.preventDefault(); ta.classList.remove('drop-hover'); });
+    });
+    ta.addEventListener('drop', function (e) {
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return;
+      toast('파일을 읽는 중입니다…');
+      readUpload(f).then(function (text) {
+        input.value = text;
+        toast(f.name + ' — ' + text.replace(/\\s/g, '').length + '자를 읽었습니다. 검사합니다.');
+        run();
+      })['catch'](function (err) { toast((err && err.message) || '파일을 읽지 못했습니다.'); });
+    });
+  })();
 
   /* ---- 파일 업로드 버튼 ---- */
   $('btnFile').addEventListener('click', function () { $('fileInput').click(); });

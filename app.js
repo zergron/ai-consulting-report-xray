@@ -1297,6 +1297,28 @@ if (typeof window !== 'undefined') {
     throw new Error('지원하지 않는 형식입니다. PPTX · DOCX · XLSX · HWPX · PDF · TXT를 올려 주세요.');
   }
 
+
+  /* ---- 끌어다 놓기 ---- */
+  (function () {
+    var ta = $('docInput');
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      ta.addEventListener(ev, function (e) { e.preventDefault(); ta.classList.add('drop-hover'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      ta.addEventListener(ev, function (e) { e.preventDefault(); ta.classList.remove('drop-hover'); });
+    });
+    ta.addEventListener('drop', function (e) {
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return;
+      toast('파일을 읽는 중입니다…');
+      readUpload(f).then(function (text) {
+        input.value = text;
+        toast(f.name + ' — ' + text.replace(/\\s/g, '').length + '자를 읽었습니다. 검사합니다.');
+        run();
+      })['catch'](function (err) { toast((err && err.message) || '파일을 읽지 못했습니다.'); });
+    });
+  })();
+
   /* ---- 파일 업로드 버튼 ---- */
   $('btnFile').addEventListener('click', function () { $('fileInput').click(); });
   $('fileInput').addEventListener('change', function () {
