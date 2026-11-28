@@ -1170,12 +1170,131 @@ if (typeof window !== 'undefined') {
     return out.join('\n\n');
   }
 
+  /* 문서 공통: zip 안의 특정 확장자 XML 모으기 */
+  async function zipText(file, pick, tagList, label) {
+    var buf = await file.arrayBuffer(), b = new Uint8Array(buf), idx = unzipIndex(buf);
+    var names = Object.keys(idx).filter(pick).sort();
+    if (!names.length) throw new Error(label + ' 문서 구조를 읽지 못했습니다.');
+    var out = [];
+    for (var i = 0; i < names.length; i++) {
+      var xml = new TextDecoder('utf-8').decode(await inflateEntry(b, idx[names[i]]));
+      var t = xmlBlockText(xml, tagList);
+      if (t) out.push(names.length > 1 ? ('[' + baseName(names[i]) + ']\n' + t) : t);
+    }
+    if (!out.length) throw new Error(label + ' 문서에서 텍스트를 찾지 못했습니다.');
+    return out.join('\n\n');
+  }
+
+  function baseName(n) { return n.split('/').pop().replace(/\.xml$/i, ''); }
+
+  /* 지정 태그들의 텍스트만, 문단 단위로 이어 붙임 */
+  function xmlBlockText(xml, tags) {
+    var paras = xml.split(/<\/(?:w:p|a:p|hp:p|row)>/);
+    var re = new RegExp('<(?:' + tags.join('|') + ')(?:\\s[^>]*)?>([\\s\\S]*?)</(?:' + tags.join('|') + ')>', 'g');
+    return paras.map(function (p) {
+      var out = '', m;
+      re.lastIndex = 0;
+      while ((m = re.exec(p))) out += m[1].replace(/<[^>]+>/g, '');
+      return out.replace(/\s+/g, ' ').trim();
+    }).filter(Boolean).join('\n');
+  }
+
+  async function docxToText(file) {
+    return await zipText(file, function (n) { return n === 'word/document.xml'; }, ['w:t'], 'DOCX');
+  }
+
+  async function xlsxToText(file) {
+    var buf = await file.arrayBuffer(), b = new Uint8Array(buf), idx = unzipIndex(buf);
+    /* 공유 문자열 */
+    var shared = [];
+    if (idx['xl/sharedStrings.xml']) {
+      var sx = new TextDecoder('utf-8').decode(await inflateEntry(b, idx['xl/sharedStrings.xml']));
+      shared = sx.split(/<\/si>/).map(function (si) {
+        var m = si.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || [];
+        return m.map(function (t) { return t.replace(/<[^>]+>/g, ''); }).join('');
+      });
+    }
+    var sheets = Object.keys(idx).filter(function (n) { return /^xl\/worksheets\/sheet\d+\.xml$/.test(n); }).sort();
+    if (!sheets.length) throw new Error('엑셀 시트를 찾지 못했습니다.');
+    var out = [];
+    for (var s = 0; s < sheets.length; s++) {
+      var sx2 = new TextDecoder('utf-8').decode(await inflateEntry(b, idx[sheets[s]]));
+      var rows = sx2.split(/<\/row>/), lines = [];
+      rows.forEach(function (row) {
+        var cells = row.match(/<c[^>]*>[\s\S]*?<\/c>/g) || [];
+        var vals = cells.map(function (c) {
+          var v = (c.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+          var t = (c.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1];
+          if (t !== undefined) return t.replace(/<[^>]+>/g, '');
+          if (v === undefined) return '';
+          if (/t="s"/.test(c)) return shared[parseInt(v, 10)] || '';
+          return v;
+        }).filter(function (x) { return x !== ''; });
+        if (vals.length) lines.push(vals.join(' | '));
+      });
+      if (lines.length) out.push('[' + baseName(sheets[s]) + ']\n' + lines.join('\n'));
+    }
+    if (!out.length) throw new Error('엑셀에서 텍스트를 찾지 못했습니다.');
+    return out.join('\n\n');
+  }
+
+  async function hwpxToText(file) {
+    return await zipText(file, function (n) { return /^Contents\/section\d*\.xml$/.test(n); }, ['hp:t', 't'], 'HWPX');
+  }
+
+  async function pdfToText(file) {
+    var buf = await file.arrayBuffer(), b = new Uint8Array(buf);
+    /* 압축 스트림 풀기 → 텍스트 연산자 추출 */
+    var latin = new TextDecoder('latin1').decode(b);
+    var chunks = [], re = /stream\r?\n/g, m;
+    while ((m = re.exec(latin))) {
+      var start = m.index + m[0].length, end = latin.indexOf('endstream', start);
+      if (end < 0) continue;
+      var raw = b.subarray(start, end);
+      try {
+        var ds = new DecompressionStream('deflate');
+        var st = new Blob([raw]).stream().pipeThrough(ds);
+        var dec = new TextDecoder('latin1').decode(new Uint8Array(await new Response(st).arrayBuffer()));
+        chunks.push(dec);
+      } catch (e) { /* 압축 안 된 스트림은 무시 */ }
+    }
+    var text = '';
+    chunks.forEach(function (c) {
+      var t, pre = /\((?:\\.|[^\\()])*\)\s*Tj|\[(?:[^\]]|\\.)*\]\s*TJ/g;
+      while ((t = pre.exec(c))) {
+        var s = t[0];
+        if (s.charAt(0) === '[') {
+          var inner = s.match(/\((?:\\.|[^\\()])*\)/g) || [];
+          text += inner.map(function (x) { return x.slice(1, -1); }).join('') + ' ';
+        } else {
+          text += s.replace(/\)\s*Tj$/, '').slice(1) + ' ';
+        }
+      }
+      text += '\n';
+    });
+    if (text.replace(/\s/g, '').length < 30) {
+      /* 압축되지 않은 스트림 폴백 */
+      var rt = /\(((?:\\.|[^\\()])*)\)\s*Tj/g, tm;
+      while ((tm = rt.exec(latin))) text += tm[1] + ' ';
+    }
+    text = text.replace(/\\[()\\]/g, ' ').replace(/[ \t]+/g, ' ').trim();
+    if (text.replace(/\s/g, '').length < 30) {
+      throw new Error('PDF에서 글자를 읽지 못했습니다. 스캔 이미지 PDF이거나 글꼴이 암호화된 경우입니다. 텍스트를 복사해 붙여넣어 주세요.');
+    }
+    return '[PDF]\n' + text;
+  }
+
   async function readUpload(file) {
     var name = (file.name || '').toLowerCase();
     if (/\.(txt|md|csv)$/.test(name)) return await file.text();
     if (/\.pptx$/.test(name)) return await pptxToText(file);
-    if (/\.ppt$/.test(name)) throw new Error('구형 .ppt는 지원하지 않습니다. PowerPoint에서 .pptx로 저장해 주세요.');
-    throw new Error('지원하지 않는 형식입니다. .pptx · .txt · .md 파일을 올려 주세요.');
+    if (/\.docx$/.test(name)) return await docxToText(file);
+    if (/\.xlsx$/.test(name)) return await xlsxToText(file);
+    if (/\.hwpx$/.test(name)) return await hwpxToText(file);
+    if (/\.pdf$/.test(name)) return await pdfToText(file);
+    if (/\.(ppt|xls|doc)$/.test(name)) throw new Error('구형 ' + name.split('.').pop() + ' 형식은 지원하지 않습니다. 같은 파일을 .pptx·.xlsx·.docx로 저장해 올려 주세요.');
+    if (/\.hwp$/.test(name)) throw new Error('구형 .hwp는 지원하지 않습니다. 한글에서 .hwpx 또는 PDF로 저장해 올려 주세요.');
+    throw new Error('지원하지 않는 형식입니다. PPTX · DOCX · XLSX · HWPX · PDF · TXT를 올려 주세요.');
   }
 
   /* ---- 파일 업로드 버튼 ---- */
