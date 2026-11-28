@@ -382,3 +382,168 @@ table.simtab td.qty{font-weight:700; white-space:nowrap}
 .btn-file{grid-column:1 / -1; width:100%; margin-top:8px; background:#F2FBF8; border:1.5px dashed #9FD9C9; color:#18343B; font-weight:600}
 .btn-file:hover{background:#E7F7F1; border-color:#18343B; box-shadow:none}
 #docInput.drop-hover{border-color:#18343B; background:#F2FBF8; box-shadow:inset 0 0 0 2px #A9E5D8}
+
+/* ============================================================
+   v1.3 디자인 개선 레이어 — 판정 로직과 무관, 표현만
+   ============================================================ */
+:root{
+  --navy:#15343B;
+  --teal:#0B6F63;
+  --need:#A63F2D;
+  --partial:#8A5A08;
+  --mint:#A9E5D8;
+  --paper:#F5F3EE;
+  --card:#FFFFFF;
+  --line:#E4DED4;
+  --ink:#16262A;
+  --muted:#5B6869;
+  --soft:#F1EDE6;
+  --focus:#63BFB0;
+  --r:14px;
+  --sh:0 1px 2px rgba(22,38,42,.05), 0 10px 26px -16px rgba(22,38,42,.22);
+}
+
+/* --- 머리 --- */
+.site-head{
+  background:
+    radial-gradient(120% 160% at 100% 0%, #1E4A52 0%, rgba(30,74,82,0) 55%),
+    var(--navy);
+  padding:22px 0 20px; position:sticky; top:0; z-index:40;
+  box-shadow:0 1px 0 rgba(255,255,255,.07), 0 8px 24px -18px rgba(0,0,0,.6);
+}
+.head-inner{max-width:1360px; padding:0 40px; gap:8px 24px; align-items:center}
+h1{font-size:clamp(19px,1.8vw,24px); letter-spacing:-.028em; display:flex; align-items:center; gap:10px}
+h1::before{
+  content:""; width:11px; height:11px; border-radius:3px; flex:0 0 auto;
+  background:var(--mint); box-shadow:0 0 0 4px rgba(169,229,216,.16);
+}
+h1 .xray{color:var(--mint); font-weight:800}
+.tagline{flex:1 1 360px; font-size:13.5px; color:#BFD2CE; letter-spacing:-.01em}
+.head-actions{right:auto; position:static; margin-left:auto}
+.btn-manual{
+  border:1px solid rgba(169,229,216,.4); background:rgba(255,255,255,.08); color:#EAF6F3;
+  font-size:13.5px; font-weight:600; padding:9px 16px; border-radius:999px; backdrop-filter:blur(4px);
+}
+.btn-manual:hover{background:var(--mint); color:var(--navy); border-color:var(--mint)}
+
+/* --- 뼈대 --- */
+.layout{max-width:1360px; padding:26px 40px 80px; gap:28px; grid-template-columns:34% minmax(0,1fr)}
+.panel{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+  padding:22px; box-shadow:var(--sh);
+}
+.panel-head{margin-bottom:12px}
+.panel-head h2{font-size:15px; letter-spacing:-.01em}
+.count{font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums}
+
+textarea{
+  border:1px solid var(--line); border-radius:11px; padding:15px 16px; font-size:14.5px;
+  line-height:1.8; background:#FCFBF8; transition:border-color .15s, box-shadow .15s;
+}
+textarea:focus{border-color:var(--teal); box-shadow:0 0 0 3px rgba(11,111,99,.1); background:#fff}
+
+/* --- 버튼 --- */
+.btn{
+  border-radius:10px; font-size:14px; font-weight:600; padding:11px 18px; letter-spacing:-.01em;
+  border:1px solid var(--line); background:#fff; color:var(--ink);
+  transition:transform .12s ease, background .15s, border-color .15s, box-shadow .15s;
+}
+.btn:hover{border-color:#C9C1B4; box-shadow:0 2px 8px -4px rgba(22,38,42,.3)}
+.btn:active{transform:translateY(1px)}
+.btn-primary{
+  background:var(--navy); color:#fff; border-color:var(--navy);
+  box-shadow:0 6px 18px -10px rgba(21,52,59,.9);
+}
+.btn-primary:hover{background:#1D454E; border-color:#1D454E}
+.btn-ghost{background:#fff; color:var(--muted)}
+.btn-file{
+  grid-column:1 / -1; width:100%; margin-top:10px; background:#F0FAF7;
+  border:1.5px dashed #9BD6C8; color:#123F45; font-weight:600; font-size:13.5px;
+}
+.btn-file:hover{background:#E4F6F1; border-color:var(--teal); box-shadow:none}
+
+/* --- 결과 헤더 --- */
+.result-head{margin-bottom:14px; align-items:center}
+.result-head h2{font-size:21px; letter-spacing:-.03em}
+.result-sub{font-size:12.5px}
+
+/* --- 종합 판정 (히어로) --- */
+.verdict{
+  border:1px solid var(--line); border-radius:var(--r); padding:22px 24px; margin-bottom:22px;
+  background:
+    linear-gradient(180deg, #fff 0%, #FCFBF8 100%);
+  box-shadow:var(--sh); position:relative; overflow:hidden;
+}
+.verdict::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--mint)}
+.verdict-top{padding-bottom:16px; gap:16px}
+.vbadge{
+  padding:8px 16px; font-size:15px; letter-spacing:-.01em; border-radius:9px;
+  background:var(--soft); border-color:transparent;
+}
+.vscore{gap:4px}
+.vscore strong{font-size:44px; letter-spacing:-.045em; line-height:.95}
+.vscore span{font-size:14px; font-weight:600; color:var(--muted)}
+.score-note{font-size:12.5px; line-height:1.65; margin-top:10px}
+
+/* --- 우선 질문 --- */
+.pqs{background:#F3F7F6; border:1px solid #E3EDEA; border-radius:11px; padding:14px 16px; margin-top:16px}
+.pq{border-radius:10px; padding:11px 13px; border-color:#E6EEEB; box-shadow:none}
+.pq:first-child{border-left:3px solid var(--teal); background:#fff}
+.pq .qtext{font-size:15px; line-height:1.6; letter-spacing:-.012em}
+.pq .who{font-size:12px; color:var(--teal); margin-top:6px; letter-spacing:0}
+
+/* --- 바로가기 --- */
+.secnav{gap:6px; padding-bottom:10px}
+.secnav a{
+  border-radius:999px; padding:7px 14px; font-size:13px; font-weight:600;
+  background:#fff; border:1px solid var(--line); color:var(--muted); text-decoration:none;
+}
+.secnav a:hover{background:var(--navy); border-color:var(--navy); color:#fff}
+
+/* --- 점검표 --- */
+.checks{border-radius:var(--r); border-color:var(--line); box-shadow:var(--sh)}
+.citem{border-bottom:1px solid #EFEAE2}
+.citem:last-child{border-bottom:0}
+.citem .chead{padding:14px 16px}
+.citem .chead:hover{background:#FAF8F4}
+.item{font-size:14.5px; font-weight:600; letter-spacing:-.012em}
+.tag{font-size:11.5px; font-weight:700; border-radius:6px; padding:2px 7px}
+.check-body{padding:2px 16px 16px; background:#FCFBF8}
+.notes,.reason,.why,.ev,.src{font-size:13.5px; line-height:1.75}
+.draft{background:#F0FAF7; border-left:3px solid var(--mint); border-radius:0 8px 8px 0; padding:11px 13px; font-size:13.5px}
+
+/* --- 원문 카드 --- */
+.rcard{border-radius:11px; border-color:var(--line); box-shadow:none; background:#fff}
+.rcard:hover{border-color:#CFC7B9}
+.fulltext{font-size:14px; line-height:1.95}
+.s-2{background:#E8F7EF; border-radius:4px; box-decoration-break:clone; -webkit-box-decoration-break:clone; padding:1px 2px}
+.s-1{background:#FDF3DC; border-radius:4px; box-decoration-break:clone; -webkit-box-decoration-break:clone; padding:1px 2px}
+.s-0{background:#FBEAE6; border-radius:4px; box-decoration-break:clone; -webkit-box-decoration-break:clone; padding:1px 2px}
+
+/* --- 시뮬 --- */
+.sim{border-radius:var(--r); border-color:var(--line); box-shadow:var(--sh); padding:18px 20px}
+.simtab a{border-radius:8px; padding:7px 12px; font-size:13px; font-weight:600}
+
+/* --- 모달 --- */
+.modal{backdrop-filter:blur(3px); background:rgba(21,52,59,.42)}
+.modal-box{border-radius:16px; box-shadow:0 30px 70px -30px rgba(0,0,0,.5); padding:24px}
+
+/* --- 꼬리 --- */
+.foot{color:var(--muted)}
+.toast{border-radius:10px; font-size:13.5px; box-shadow:0 12px 30px -16px rgba(0,0,0,.5)}
+
+/* --- 모바일 --- */
+@media (max-width:1000px){
+  .head-inner{padding:0 18px}
+  .layout{padding:18px 16px 56px; gap:18px}
+  .site-head{padding:16px 0 14px; position:static}
+  h1{font-size:18px}
+  .vscore strong{font-size:36px}
+  .verdict{padding:18px}
+  .btn{padding:12px 16px}
+  .secnav a{padding:9px 14px; min-height:var(--tap)}
+}
+@media print{
+  .verdict::before{display:none}
+  .panel,.verdict,.checks,.sim{box-shadow:none}
+}
