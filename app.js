@@ -557,7 +557,7 @@ if (typeof window !== 'undefined') {
   var $ = function (id) { return document.getElementById(id); };
   var root = $('resultRoot');
   var input = $('docInput');
-  var state = { result: null, checkedText: '', stale: false, showFull: false };
+  var state = { result: null, checkedText: '', stale: false, showFull: false, printMode: 'summary' };
 
   var VERDICT_CLASS = {
     '점검 기준 충족': 'v-ok',
@@ -616,26 +616,54 @@ if (typeof window !== 'undefined') {
     var manualCount = res.manual.length;
     var vClass = VERDICT_CLASS[res.verdict] || 'v-neutral';
 
+    var adds = res.items.filter(function (it) {
+      return (it.status === 0 || it.status === 1) && it.missing.length && (it.evidence.length === 0 || it.id === 'M6');
+    });
+
+    var PR = ['M3', 'M5', 'M7', 'M1', 'M2', 'M4', 'M6'];
+    var pqItems = res.items.filter(function (i) { return i.status === 0 || i.status === 1; });
+    pqItems.sort(function (a, b) { return (a.status - b.status) || (PR.indexOf(a.id) - PR.indexOf(b.id)); });
+    var pqTop = pqItems.slice(0, 3);
+
+    var pqHtml = '<div class="pqs"><span class="lbl">' +
+      (pqTop.length ? '가장 먼저 확인할 질문 ' + pqTop.length + '개' : '제출 전 최종 확인') + '</span><ol>';
+    if (pqTop.length) {
+      pqHtml += pqTop.map(function (it, i) {
+        return '<li class="pq"><span class="pqrank">' + (i + 1) + '</span><div>' +
+          '<span class="qtext">' + esc(it.question) + '</span>' +
+          '<span class="who">' + it.id + ' · ' + esc(it.name) + ' · ' + X.STATUS_LABEL[it.status] +
+          (typeof it.status === 'number' ? ' ' + it.status + '점' : '') + '</span>' +
+        '</div></li>';
+      }).join('');
+    } else {
+      pqHtml += '<li class="pq"><span class="pqrank">1</span><div><span class="qtext">' +
+        esc(res.firstQuestion.question) + '</span></div></li>';
+    }
+    pqHtml += '</ol></div>';
+
     var html = '';
+    html += '<nav class="secnav" aria-label="결과 섹션 바로가기"><span class="secnav-lbl">바로가기</span>' +
+      '<a href="#secVerdict">종합판정</a>' +
+      '<a href="#secChecks">점검표</a>' +
+      '<a href="#secCards">원문카드</a>' +
+      (adds.length ? '<a href="#secAdds">추가내용</a>' : '') +
+      (res.deliveryRelated ? '<a href="#secSim">시뮬레이션</a>' : '') +
+      '</nav>';
     html += '<div class="result-head"><h2 id="resultTitle" tabindex="-1">검사 결과</h2>' +
             '<p class="result-sub">' + (res.applicable.length ? countLabel(res.applicable.length) + ' 기준 · 만점 ' + res.max + '점' : '적용 항목 없음') + '</p></div>';
 
-    html += '<div class="verdict">' +
+    html += '<div class="verdict" id="secVerdict">' +
       '<div class="verdict-top">' +
         '<span class="vbadge ' + vClass + '">' + esc(res.verdict) + '</span>' +
         '<div class="vscore"><strong>' + res.score + '</strong><span>/ ' + res.max + '</span></div>' +
       '</div>' +
       '<p class="score-note">' + countLabel(res.applicable.length) + ' · 해당 없음 ' + naCount + '개 · 수동 확인 ' + manualCount +
         '개 (해당 없음과 수동 확인은 점수 계산에서 제외) · ' + res.sentences.length + '개 문장 검사</p>' +
-      '<div class="firstq">' +
-        '<span class="lbl">가장 먼저 확인할 질문</span>' +
-        '<p>' + esc(res.firstQuestion.question) + '</p>' +
-        '<span class="who">' + esc(res.firstQuestion.id === '—' ? res.firstQuestion.name : res.firstQuestion.id + ' · ' + res.firstQuestion.name) + '</span>' +
-      '</div>' +
+      pqHtml +
     '</div>';
 
     /* 점검표 */
-    html += '<section class="sec"><div class="sec-head"><h3>점검표</h3><p class="sec-note">항목을 누르면 판정 이유와 근거 원문이 펼쳐집니다.</p></div>';
+    html += '<section class="sec" id="secChecks"><div class="sec-head"><h3>점검표</h3><p class="sec-note">항목을 누르면 판정 이유와 근거 원문이 펼쳐집니다.</p></div>';
     html += '<ol class="checks">';
     res.items.forEach(function (it) {
       var evHtml = '';
@@ -668,9 +696,9 @@ if (typeof window !== 'undefined') {
 
     /* 원문별 카드 */
     var groups = groupCards(res);
-    html += '<section class="sec"><div class="sec-head"><h3>원문별 검토 카드</h3>' +
-      '<p class="sec-note">' + (groups.length ? '보완이 필요한 ' + groups.length + '개 문장만 표시합니다.' : '보완이 필요한 문장이 없습니다.') +
-      ' <button type="button" class="linkbtn" id="btnFull">' + (state.showFull ? '전체 원문 접기' : '전체 원문 보기') + '</button></p></div>';
+    html += '<section class="sec" id="secCards"><div class="sec-head"><h3>원문별 검토 카드</h3>' +
+      '<p class="sec-note">' + (groups.length ? '보완이 필요한 ' + groups.length + '개 문장만 표시합니다.' : '보완이 필요한 문장이 없습니다.') + '</p>' +
+      '<button type="button" class="linkbtn" id="btnFull">' + (state.showFull ? '전체 원문 접기' : '전체 원문 보기') + '</button></div>';
 
     if (state.showFull) html += renderFullText(res);
 
@@ -697,12 +725,9 @@ if (typeof window !== 'undefined') {
     }
     html += '</section>';
 
-    /* 문서에 추가할 내용 */
-    var adds = res.items.filter(function (it) {
-      return (it.status === 0 || it.status === 1) && it.missing.length && (it.evidence.length === 0 || it.id === 'M6');
-    });
+    /* 문서에 추가할 내용 (adds는 위에서 계산) */
     if (adds.length) {
-      html += '<section class="sec"><div class="sec-head"><h3>문서에 추가할 내용</h3>' +
+      html += '<section class="sec" id="secAdds"><div class="sec-head"><h3>문서에 추가할 내용</h3>' +
         '<p class="sec-note">대응하는 원문 자체가 없는 조건입니다. 새 문장으로 보완해야 합니다.</p></div><ul class="addlist">';
       adds.forEach(function (it) {
         html += '<li>' +
@@ -721,9 +746,10 @@ if (typeof window !== 'undefined') {
 
     /* 액션 */
     html += '<div class="actions no-print">' +
-      '<button type="button" class="btn btn-primary" id="btnCopyInstruction">수정 지시문 복사</button>' +
+      '<button type="button" class="btn btn-primary" id="btnCopyInstruction">검토 요청문 복사</button>' +
       '<button type="button" class="btn" id="btnRecheck">다시 검사</button>' +
-      '<button type="button" class="btn" id="btnPrint">요약 인쇄 / PDF</button>' +
+      '<button type="button" class="btn small" id="btnPrintSummary">요약 1장 인쇄</button>' +
+      '<button type="button" class="btn small" id="btnPrintList">지적사항 목록 인쇄</button>' +
     '</div>';
 
     root.innerHTML = html;
@@ -770,7 +796,7 @@ if (typeof window !== 'undefined') {
       1: '납기의 뜻은 정했지만, 영업이 회신 전에 수량별로 확인하는 절차는 찾기 어렵습니다.',
       2: '보고서에 적힌 비교 절차를 적용하면 전량 약속 전에 200개 부족을 식별할 수 있습니다.'
     }[res.m7] || '';
-    return '<section class="sim"><h3>이 보고서의 납기 기준을 지난 주문에 적용하면?</h3>' +
+    return '<section class="sim" id="secSim"><h3>이 보고서의 납기 기준을 지난 주문에 적용하면?</h3>' +
       '<p class="sim-note">가상 주문 · 보고서 점수와 별도 계산</p>' +
       '<dl class="cond">' +
         '<div><dt>고객 요청</dt><dd>금요일 15시까지 500개 도착</dd></div>' +
@@ -846,6 +872,7 @@ if (typeof window !== 'undefined') {
   /* ---------------- 인쇄 ---------------- */
   function renderPrint(res) {
     if (!res) { $('printSheet').innerHTML = ''; return; }
+    if (state.printMode === 'list') { renderPrintList(res); return; }
     var deficient = res.items.filter(function (i) { return i.status === 0 || i.status === 1; });
     deficient.sort(function (a, b) {
       var pr = ['M3', 'M5', 'M7', 'M1', 'M2', 'M4', 'M6'];
@@ -887,18 +914,74 @@ if (typeof window !== 'undefined') {
     $('printSheet').innerHTML = html;
   }
 
+  /* 인쇄 2종: 고객사 전달용 지적사항 목록 */
+  function renderPrintList(res) {
+    var PR = ['M3', 'M5', 'M7', 'M1', 'M2', 'M4', 'M6'];
+    var deficient = res.items.filter(function (i) { return i.status === 0 || i.status === 1; });
+    deficient.sort(function (a, b) {
+      return (a.status - b.status) || (PR.indexOf(a.id) - PR.indexOf(b.id));
+    });
+    function cut(t, n) { return t.length > n ? t.slice(0, n) + '…' : t; }
+
+    var html = '<h1>AI 도입 컨설팅 보고서 — 지적사항 목록</h1>' +
+      '<p class="sub">제출 전 검토 지적 ' + deficient.length + '건 · ' + new Date().toLocaleDateString('ko-KR') + '</p>';
+
+    if (!deficient.length) {
+      html += '<p class="item">지적된 항목이 없습니다. 원문의 미작성 표시가 남아 있지 않은지만 확인해 주십시오.</p>';
+    }
+
+    deficient.forEach(function (it, i) {
+      var src = (it.evidence && it.evidence.length)
+        ? it.evidence.slice(0, 2).map(function (e) { return '“' + esc(cut(e.text, 150)) + '”'; }).join(' ')
+        : '문서에 대응하는 원문이 없습니다. 새 문장으로 보완해야 합니다.';
+      html += '<div class="citem">' +
+        '<div class="chead">' + (i + 1) + '. ' + it.id + ' ' + esc(it.name) + '</div>' +
+        '<div class="src">지적 원문: ' + src + '</div>' +
+        '<div class="ask">확인이 필요한 점: ' + esc(it.reason) + '</div>' +
+        '<div class="q">요청: ' + esc(it.question) + '</div>' +
+        (it.draft ? '<div class="draft">수정 초안: ' + esc(it.draft) + '</div>' : '') +
+      '</div>';
+    });
+
+    html += '<p class="foot">이 목록은 문서 검토 결과이며, 지적 근거는 원문 인용으로 표시했습니다.</p>';
+    $('printSheet').innerHTML = html;
+  }
+
   /* ---------------- 수정 지시문 ---------------- */
   function instructionText(res) {
+    var PR = ['M3', 'M5', 'M7', 'M1', 'M2', 'M4', 'M6'];
+    var deficient = res.items.filter(function (i) { return i.status === 0 || i.status === 1; });
+    var ranked = deficient.slice().sort(function (a, b) {
+      return (a.status - b.status) || (PR.indexOf(a.id) - PR.indexOf(b.id));
+    });
+    var top = ranked.slice(0, 3);
+
     var lines = [];
-    lines.push('[AI 도입 컨설팅 보고서 X-ray] 수정 지시문');
-    lines.push('종합 판정: ' + res.verdict + ' / 계산 점수: ' + res.score + '·' + res.max + ' (' + countLabel(res.applicable.length) + ')');
+    lines.push('[AI 도입 컨설팅 보고서 X-ray] 수정 요청');
     lines.push('');
 
-    var deficient = res.items.filter(function (i) { return i.status === 0 || i.status === 1; });
+    /* 1) 한 문단 요약 — 총평 + 우선 3건 + 요청 사항 */
+    var head = '제출 전 검토 결과, ' + countLabel(res.applicable.length) + ' 기준 ' + res.score + '/' + res.max +
+      '점으로 "' + res.verdict + '" 판정입니다.';
     if (!deficient.length) {
-      lines.push('보완이 필요한 항목이 없습니다. 제출 전 원문의 미작성 표시만 확인하십시오.');
+      head += ' 보완이 필요한 항목은 없으며, 원문에 남은 미작성 표시만 확인해 주시면 됩니다.';
+      lines.push(head);
       return lines.join('\n');
     }
+    head += ' 지적 ' + deficient.length + '건 가운데 우선 ' + top.length + '건(' +
+      top.map(function (it) { return it.id + ' ' + it.name; }).join(', ') + ')을 먼저 확인 부탁드립니다.';
+    lines.push(head);
+    lines.push('');
+
+    lines.push('요청 사항');
+    top.forEach(function (it, i) {
+      lines.push((i + 1) + '. [' + it.id + ' ' + it.name + '] ' + it.question);
+    });
+    lines.push('');
+    lines.push('--- 항목별 상세 ---');
+    lines.push('');
+
+    /* 2) 항목별 상세 — 판정 이유·원문·빠진 조건·초안 (기존 문구 그대로) */
     deficient.forEach(function (it) {
       lines.push('[' + it.id + ' ' + it.name + '] ' + X.STATUS_LABEL[it.status] + ' ' + it.status + '점');
       lines.push('- 판정 이유: ' + it.reason);
@@ -978,6 +1061,18 @@ if (typeof window !== 'undefined') {
   }
 
   /* ---------------- 이벤트 ---------------- */
+  function doPrint(res, mode) {
+    state.printMode = mode;
+    renderPrint(res);
+    var restore = function () {
+      window.removeEventListener('afterprint', restore);
+      state.printMode = 'summary';
+      renderPrint(res);
+    };
+    window.addEventListener('afterprint', restore);
+    window.print();
+  }
+
   function bindResult(res) {
     var full = $('btnFull');
     if (full) full.addEventListener('click', function () {
@@ -988,8 +1083,10 @@ if (typeof window !== 'undefined') {
     if (copyBtn) copyBtn.addEventListener('click', function () { copyText(instructionText(res), copyBtn); });
     var re = $('btnRecheck');
     if (re) re.addEventListener('click', run);
-    var pr = $('btnPrint');
-    if (pr) pr.addEventListener('click', function () { window.print(); });
+    var ps = $('btnPrintSummary');
+    if (ps) ps.addEventListener('click', function () { doPrint(res, 'summary'); });
+    var pl = $('btnPrintList');
+    if (pl) pl.addEventListener('click', function () { doPrint(res, 'list'); });
 
     root.querySelectorAll('[data-copy]').forEach(function (b) {
       b.addEventListener('click', function () { copyText(b.getAttribute('data-copy'), b); });
