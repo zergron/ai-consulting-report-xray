@@ -866,7 +866,7 @@ if (typeof window !== 'undefined') {
     state.result = null;
     state.stale = false;
     root.innerHTML = '<div class="empty"><strong>아직 검사한 보고서가 없습니다.</strong>' +
-      '보고서 본문을 붙여 넣고 [보고서 검사]를 누르면, 가장 먼저 보완할 문장과 확인 질문이 표시됩니다.</div>';
+      '보고서를 첨부하거나 본문을 붙여 넣으면, 가장 먼저 보완할 문장과 확인 질문이 표시됩니다.</div>';
     $('printSheet').innerHTML = '';
   }
 
