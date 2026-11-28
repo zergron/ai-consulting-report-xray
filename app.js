@@ -1112,6 +1112,87 @@ if (typeof window !== 'undefined') {
   $('btnSampleA').addEventListener('click', function () { loadSample('A'); });
   $('btnSampleB').addEventListener('click', function () { loadSample('B'); });
   $('copyClose').addEventListener('click', closeModal);
+  /* ---- 파일 업로드 (pptx / txt) ---- */
+  function u16(b, o) { return b[o] | (b[o + 1] << 8); }
+  function u32(b, o) { return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0; }
+
+  function unzipIndex(buf) {
+    var b = new Uint8Array(buf), eocd = -1;
+    for (var i = b.length - 22; i >= 0 && i > b.length - 66000; i--) {
+      if (b[i] === 0x50 && b[i + 1] === 0x4b && b[i + 2] === 0x05 && b[i + 3] === 0x06) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('압축 구조를 읽지 못했습니다.');
+    var count = u16(b, eocd + 10), cdOff = u32(b, eocd + 16), out = {}, p = cdOff;
+    for (var k = 0; k < count; k++) {
+      if (u32(b, p) !== 0x02014b50) break;
+      var method = u16(b, p + 10), csize = u32(b, p + 20),
+          nlen = u16(b, p + 28), elen = u16(b, p + 30), clen = u16(b, p + 32),
+          loff = u32(b, p + 42),
+          name = new TextDecoder('utf-8').decode(b.subarray(p + 46, p + 46 + nlen));
+      out[name] = { method: method, csize: csize, loff: loff };
+      p += 46 + nlen + elen + clen;
+    }
+    return out;
+  }
+
+  async function inflateEntry(b, ent) {
+    var nlen = u16(b, ent.loff + 26), elen = u16(b, ent.loff + 28),
+        start = ent.loff + 30 + nlen + elen,
+        raw = b.subarray(start, start + ent.csize);
+    if (ent.method === 0) return raw;
+    if (typeof DecompressionStream === 'undefined') throw new Error('이 브라우저는 압축 해제를 지원하지 않습니다.');
+    var ds = new DecompressionStream('deflate-raw');
+    var stream = new Blob([raw]).stream().pipeThrough(ds);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  function xmlToText(xml) {
+    var txt = new TextDecoder('utf-8').decode(xml);
+    var paras = txt.split(/<\/a:p>/);
+    return paras.map(function (p) {
+      var m = p.match(/<a:t>[\s\S]*?<\/a:t>/g) || [];
+      return m.map(function (t) { return t.replace(/<[^>]+>/g, ''); }).join(' ').trim();
+    }).filter(Boolean).join('\n');
+  }
+
+  async function pptxToText(file) {
+    var buf = await file.arrayBuffer(), idx = unzipIndex(buf);
+    var slides = Object.keys(idx).filter(function (n) { return /^ppt\/slides\/slide\d+\.xml$/.test(n); });
+    if (!slides.length) throw new Error('슬라이드 텍스트를 찾지 못했습니다. PPTX 파일인지 확인해 주세요.');
+    slides.sort(function (a, b) { return parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10); });
+    var out = [];
+    for (var i = 0; i < slides.length; i++) {
+      var xml = await inflateEntry(new Uint8Array(buf), idx[slides[i]]);
+      var t = xmlToText(xml);
+      if (t) out.push('[' + (i + 1) + '페이지]\n' + t);
+    }
+    if (!out.length) throw new Error('슬라이드에서 텍스트를 찾지 못했습니다. 이미지로만 된 PPT는 읽을 수 없습니다.');
+    return out.join('\n\n');
+  }
+
+  async function readUpload(file) {
+    var name = (file.name || '').toLowerCase();
+    if (/\.(txt|md|csv)$/.test(name)) return await file.text();
+    if (/\.pptx$/.test(name)) return await pptxToText(file);
+    if (/\.ppt$/.test(name)) throw new Error('구형 .ppt는 지원하지 않습니다. PowerPoint에서 .pptx로 저장해 주세요.');
+    throw new Error('지원하지 않는 형식입니다. .pptx · .txt · .md 파일을 올려 주세요.');
+  }
+
+  /* ---- 파일 업로드 버튼 ---- */
+  $('btnFile').addEventListener('click', function () { $('fileInput').click(); });
+  $('fileInput').addEventListener('change', function () {
+    var self = this, f = self.files && self.files[0];
+    if (!f) return;
+    toast('파일을 읽는 중입니다…');
+    readUpload(f).then(function (text) {
+      input.value = text;
+      toast(f.name + ' — ' + text.replace(/\s/g, '').length + '자를 읽었습니다. 검사합니다.');
+      run();
+    })['catch'](function (e) {
+      toast((e && e.message) || '파일을 읽지 못했습니다.');
+    })['finally'](function () { self.value = ''; });
+  });
+
   /* ---- 사용 매뉴얼 ---- */
   function openManual() { $('manualModal').hidden = false; $('manualClose').focus(); }
   function closeManual() { $('manualModal').hidden = true; $('btnManual').focus(); }

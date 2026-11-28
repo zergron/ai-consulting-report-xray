@@ -375,3 +375,6 @@ table.simtab td.qty{font-weight:700; white-space:nowrap}
   .manual-body{padding:4px 16px 20px}
 }
 @media print{ .manual-modal{display:none !important} }
+
+.btn-file{border-style:dashed; color:var(--muted)}
+.btn-file:hover{color:var(--ink); border-color:var(--ink); box-shadow:none}
