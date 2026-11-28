@@ -20,7 +20,7 @@ var SAMPLES = {
 
 /* ---------------- 정규식 사전 ---------------- */
 var RE = {
-  placeholder: /([○◯ㅇ]{2,}|O{2,}|X{2,}|_{2,}|＜[^＞\n]{0,24}＞|\[(?:업\s*무|현\s*상|측\s*정\s*방\s*법|기\s*간|측\s*정\s*값|건\s*수|후\s*보|검\s*증\s*방\s*법|기\s*록\s*·\s*자\s*료|수\s*치|산\s*출\s*대\s*상|산\s*출\s*방\s*법|출\s*처|가\s*정|기\s*록\s*방\s*식|입\s*력\s*단\s*계|유\s*지\s*·\s*대\s*체\s*·\s*폐\s*지|방\s*법|담\s*당|주\s*기|소\s*요\s*시\s*간|처\s*리\s*대\s*상|예\s*외\s*조\s*건|대\s*체\s*처\s*리\s*주\s*체|검\s*토\s*·\s*승\s*인|시\s*스\s*템\s*A|시\s*스\s*템\s*B|A\s*P\s*I\s*·\s*인\s*터\s*페\s*이\s*스|식\s*별\s*자\s*·\s*수\s*량\s*단\s*위\s*·\s*접\s*근\s*권\s*한\s*·\s*갱\s*신\s*주\s*기|시\s*험\s*방\s*법|시\s*험\s*항\s*목|범\s*위|측\s*정\s*지\s*표|기\s*준\s*값|기\s*한|생\s*산\s*완\s*료\s*·\s*공\s*장\s*출\s*하\s*·\s*고\s*객\s*도\s*착|기\s*준\s*시\s*점|도\s*착\s*예\s*정\s*시\s*각|고\s*객\s*요\s*청\s*시\s*각|조\s*치)\])/,
+  placeholder: /([○◯ㅇ]{2,}|(?<![A-Za-z])O{2,}(?![A-Za-z])|(?<![A-Za-z])X{2,}(?![A-Za-z])|_{2,}|＜[^＞\n]{0,24}＞|\[(?:업\s*무|현\s*상|측\s*정\s*방\s*법|기\s*간|측\s*정\s*값|건\s*수|후\s*보|검\s*증\s*방\s*법|기\s*록\s*·\s*자\s*료|수\s*치|산\s*출\s*대\s*상|산\s*출\s*방\s*법|출\s*처|가\s*정|기\s*록\s*방\s*식|입\s*력\s*단\s*계|유\s*지\s*·\s*대\s*체\s*·\s*폐\s*지|방\s*법|담\s*당|주\s*기|소\s*요\s*시\s*간|처\s*리\s*대\s*상|예\s*외\s*조\s*건|대\s*체\s*처\s*리\s*주\s*체|검\s*토\s*·\s*승\s*인|시\s*스\s*템\s*A|시\s*스\s*템\s*B|A\s*P\s*I\s*·\s*인\s*터\s*페\s*이\s*스|식\s*별\s*자\s*·\s*수\s*량\s*단\s*위\s*·\s*접\s*근\s*권\s*한\s*·\s*갱\s*신\s*주\s*기|시\s*험\s*방\s*법|시\s*험\s*항\s*목|범\s*위|측\s*정\s*지\s*표|기\s*준\s*값|기\s*한|생\s*산\s*완\s*료\s*·\s*공\s*장\s*출\s*하\s*·\s*고\s*객\s*도\s*착|기\s*준\s*시\s*점|도\s*착\s*예\s*정\s*시\s*각|고\s*객\s*요\s*청\s*시\s*각|조\s*치)\])/,
   problem: /(지연|불량|오류|과다|부족|증가|감소|문제|어려움|리스크|위험|병목|미준수|차질|손실|클레임|재작업|편차|누락|지체|과부하|불일치|미달|실패)/,
   aiProposal: /(AI|인공지능|자동화|머신러닝|딥러닝|알고리즘|예측\s*모델)/,
   aiAdopt: /(도입|구축|개발|적용|활용|확대|전환|마련|추진|고도화)/,
@@ -557,6 +557,7 @@ if (typeof window !== 'undefined') {
   var $ = function (id) { return document.getElementById(id); };
   var root = $('resultRoot');
   var input = $('docInput');
+  var NARROW = 1000; /* CSS 1열 전환 기준과 동일 */
   var state = { result: null, checkedText: '', stale: false, showFull: false, printMode: 'summary' };
 
   var VERDICT_CLASS = {
@@ -1001,10 +1002,15 @@ if (typeof window !== 'undefined') {
   /* ---------------- 액션 ---------------- */
   function run() {
     var text = input.value;
+    if (String(text || '').replace(/\s/g, '').length < 30) {
+      input.focus();
+      toast('검사할 보고서 본문을 30자 이상 붙여 넣어 주세요.');
+      return;
+    }
     var res = X.analyze(text);
     state.showFull = false;
     render(res);
-    if (window.innerWidth < 960) {
+    if (window.innerWidth < NARROW) {
       var t = $('resultTitle');
       if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); try { t.focus({ preventScroll: true }); } catch (e) { } }
     }
@@ -1076,7 +1082,7 @@ if (typeof window !== 'undefined') {
   function bindResult(res) {
     var full = $('btnFull');
     if (full) full.addEventListener('click', function () {
-      state.showFull = true;
+      state.showFull = !state.showFull;
       render(res);
     });
     var copyBtn = $('btnCopyInstruction');

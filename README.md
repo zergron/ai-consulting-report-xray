@@ -14,7 +14,7 @@ AI 도입 컨설팅 보고서를 고객사에 제출하기 직전에 쓰는 **�
 
 | 방법 | 링크 |
 |---|---|
-| 웹에서 열기 (GitHub Pages) | https://lilmgenius.github.io/ai-consulting-report-xray/ |
+| 웹에서 열기 (GitHub Pages) | https://zergron.github.io/ai-consulting-report-xray/ |
 | 단일 파일 내려받기 | [standalone.html](standalone.html) → 더블클릭 |
 | 소스 3파일로 열기 | [index.html](index.html) |
 
