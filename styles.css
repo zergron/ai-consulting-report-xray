@@ -624,3 +624,104 @@ h1{grid-column:1; align-self:end}
   flex:0 0 auto; background:none; border-color:transparent; color:var(--need);
   text-decoration:underline; text-underline-offset:2px;
 }
+
+/* ============================================================
+   첨부 영역 시각 재작성 — 라이브 훅 기준 (디자이너 2026-11-28)
+   전부 #id 스코프: 기존 v1.5 규칙을 지우지 않아도 이깁니다.
+   ============================================================ */
+#attZone{
+  margin:0 0 16px; padding:22px 18px 16px;
+  display:flex; flex-direction:column; align-items:center; text-align:center;
+  border:2px dashed #9BD6C8; border-radius:var(--r);
+  background:#F7FCFA; cursor:pointer;
+  transition:border-color .12s ease, background .12s ease, box-shadow .12s ease;
+}
+#attZone:hover{border-color:#7FC8BC}
+#attZone.drop-hover{border-color:var(--teal); background:#EAF7F2; box-shadow:inset 0 0 0 3px rgba(169,229,216,.55)}
+#attZone .att-title{margin:0; font-size:16.5px; font-weight:700; letter-spacing:-.01em; color:var(--ink); word-break:keep-all}
+#attZone .att-title::before{
+  content:"\2191"; display:block; width:38px; height:38px; line-height:36px;
+  margin:0 auto 8px; border-radius:50%; background:#E4F6F1; color:var(--teal);
+  font-size:19px; font-weight:700; text-align:center;
+}
+#attZone .att-desc{margin:4px 0 0; max-width:32em; font-size:13.5px; line-height:1.55; color:var(--muted); word-break:keep-all}
+#attZone .btn-attach{width:auto; max-width:320px; margin:14px 0 0; padding:0 22px; min-height:44px; font-size:15px; align-self:center}
+#attZone .att-hint{margin:10px 0 0; font-size:12px; letter-spacing:.02em; color:var(--muted)}
+#attInfo{margin:0 0 16px; padding:14px 14px 12px; border:1px solid var(--line); border-radius:var(--r); background:var(--card)}
+#attInfo .att-file{display:grid; grid-template-columns:46px minmax(0,1fr); column-gap:12px; row-gap:3px; align-items:center}
+#attInfo .att-badge{
+  grid-column:1; grid-row:1 / span 2; justify-self:start;
+  display:grid; place-items:center; width:46px; height:46px;
+  border:1px solid #CFE9E1; border-radius:8px; background:#F2FBF8;
+  color:var(--teal); font-size:11px; font-weight:700; letter-spacing:.03em;
+}
+#attInfo #attName{grid-column:2; grid-row:1; min-width:0; margin:0; font-size:15.5px; font-weight:600; line-height:1.45; color:var(--ink); word-break:normal; overflow-wrap:anywhere}
+#attInfo .att-meta{grid-column:2; grid-row:2; min-width:0; font-size:12.5px; line-height:1.5; color:var(--muted); font-variant-numeric:tabular-nums}
+#attStage{margin:0 0 14px}
+#attStage .att-steps{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:0; padding:0; list-style:none; counter-reset:attstep}
+#attStage .att-steps li{
+  position:relative; display:grid; justify-items:center; gap:6px;
+  counter-increment:attstep; padding:0; text-align:center;
+  font-size:12px; line-height:1.35; color:var(--muted); word-break:keep-all;
+}
+#attStage .att-steps li::before{content:""; position:absolute; top:12px; left:calc(-50% + 15px); right:calc(50% + 15px); height:2px; background:var(--line)}
+#attStage .att-steps li:first-child::before{display:none}
+#attStage .att-steps li.passed::before,
+#attStage .att-steps li.on::before{background:#9BD6C8}
+#attStage .att-steps .dot{
+  position:relative; top:auto; left:auto; transform:none;
+  display:grid; place-items:center; width:26px; height:26px;
+  border:1.5px solid var(--line); border-radius:50%;
+  background:#fff; color:var(--muted); font-size:0; box-shadow:none;
+}
+#attStage .att-steps .dot::before{content:counter(attstep); font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums}
+#attStage .att-steps li.passed{color:var(--ink); font-weight:600}
+#attStage .att-steps li.passed .dot{border-color:var(--teal); background:var(--teal); color:#fff}
+#attStage .att-steps li.passed .dot::before{content:"\2713"; font-size:13px}
+#attStage .att-steps li.on{color:var(--teal); font-weight:700}
+#attStage .att-steps li.on .dot{border-color:var(--teal); color:var(--teal); box-shadow:0 0 0 3px rgba(0,105,95,.14); animation:attpulse 1.8s ease-in-out infinite}
+#attStage .att-steps li[data-step="done"].on{color:var(--ink)}
+#attStage .att-steps li[data-step="done"].on .dot{border-color:var(--teal); background:var(--teal); color:#fff; box-shadow:none; animation:none}
+#attStage .att-steps li[data-step="done"].on .dot::before{content:"\2713"; font-size:13px}
+#attStage .att-steps li.att-error,
+#attStage .att-steps li.err{color:var(--need); font-weight:700}
+#attStage .att-steps li.att-error .dot,
+#attStage .att-steps li.err .dot{border-color:var(--need); background:#F8E7E3; color:var(--need); box-shadow:none; animation:none}
+#attStage .att-steps li.att-error .dot::before,
+#attStage .att-steps li.err .dot::before{content:"!"; font-size:13px}
+@keyframes attpulse{
+  0%,100%{box-shadow:0 0 0 3px rgba(0,105,95,.14)}
+  50%{box-shadow:0 0 0 6px rgba(0,105,95,.06)}
+}
+@media (prefers-reduced-motion:reduce){
+  #attStage .att-steps li.on .dot{animation:none}
+  #attZone{transition:none}
+}
+#attInfo .att-actions{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0 0; padding:12px 0 0; border-top:1px solid var(--line)}
+#attInfo .att-actions .btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:40px; padding:0 10px; font-size:14px; font-weight:600;
+  border:1px solid var(--teal); border-radius:8px; background:#fff; color:var(--teal);
+}
+#attInfo .att-actions .btn:hover{background:#ECF5F2}
+#attInfo #btnDetach{
+  grid-column:1 / -1; justify-self:start; min-height:40px; padding:0 8px;
+  border:0; background:none; color:var(--need); font-size:14.5px; font-weight:600;
+  text-decoration:underline; text-underline-offset:3px;
+}
+#attInfo #btnDetach:hover{color:#832F20; text-decoration-thickness:2px}
+#attZone ~ .panel-head{border-top:1px solid var(--line); margin-top:16px; padding-top:14px}
+@media (max-width:1000px){
+  #attZone{padding:20px 14px 14px}
+  #attStage .att-steps{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:420px){
+  #attZone .att-title{font-size:15.5px}
+  #attZone .att-desc{font-size:13px}
+  #attStage .att-steps li{font-size:11px}
+  #attInfo .att-file{grid-template-columns:40px minmax(0,1fr); column-gap:10px}
+  #attInfo .att-badge{width:40px; height:40px; font-size:10px}
+}
+.panel:has(#attInfo:not([hidden])) #attZone{display:none}
+#altRow{margin-top:12px}
+.panel:has(#attInfo:not([hidden])) #altRow{display:none}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>컨설팅 보고서 X-Ray — AI 도입 보고서 품질 진단</title>
-<link rel="stylesheet" href="./styles.css?v=17">
+<link rel="stylesheet" href="./styles.css?v=18">
 </head>
 <body>
 
@@ -27,6 +27,11 @@
         <button type="button" class="btn btn-primary btn-attach" id="btnAttach" aria-describedby="attDesc">보고서 첨부</button>
         <p class="att-hint">PPTX · DOCX · XLSX · HWPX · PDF · TXT</p>
         <input type="file" id="fileInput" accept=".pptx,.docx,.xlsx,.hwpx,.pdf,.txt,.md,.csv" hidden>
+      </div>
+
+      <div class="row" id="altRow">
+        <button type="button" class="btn btn-ghost small" id="btnPaste">본문 붙여넣기</button>
+        <button type="button" class="btn btn-ghost small" id="btnSample">샘플로 체험하기</button>
       </div>
 
       <div class="att-stage" id="attStage" hidden>
@@ -165,6 +170,6 @@
   </div>
 </div>
 
-<script src="./app.js?v=17"></script>
+<script src="./app.js?v=18"></script>
 </body>
 </html>

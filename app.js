@@ -1110,6 +1110,11 @@ if (typeof window !== 'undefined') {
   $('btnRun').addEventListener('click', run);
   $('btnReset').addEventListener('click', resetAll);
   $('btnSampleA').addEventListener('click', function () { loadSample('A'); });
+  $('btnPaste').addEventListener('click', function () {
+    input.focus();
+    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  $('btnSample').addEventListener('click', function () { loadSample('A'); });
   $('btnSampleB').addEventListener('click', function () { loadSample('B'); });
   $('copyClose').addEventListener('click', closeModal);
   /* ---- 파일 업로드 (pptx / txt) ---- */
