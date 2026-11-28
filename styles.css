@@ -343,3 +343,35 @@ table.simtab td.qty{font-weight:700; white-space:nowrap}
   .ps .citem .q{font-weight:700}
   .ps .citem .draft{font-size:9pt; color:#123C38; background:#F2F6F5; padding:5px 7px; margin-top:3px}
 }
+
+/* ---- 사용 매뉴얼 ---- */
+.head-actions{position:absolute; right:24px; top:26px}
+.site-head{position:relative}
+.btn-manual{background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:600}
+.btn-manual:hover{border-color:var(--ink); box-shadow:none}
+.manual-box{max-width:760px; max-height:86vh; padding:0}
+.manual-head{display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:20px 24px 14px; border-bottom:1px solid var(--line); position:sticky; top:0; background:#fff; z-index:2}
+.manual-head h3{font-size:18px; margin:0}
+.manual-body{padding:8px 24px 26px}
+.manual-body section{padding:16px 0; border-bottom:1px solid #EFEAE2}
+.manual-body section:last-child{border-bottom:0}
+.manual-body h4{font-size:15px; margin-bottom:8px; color:var(--ink)}
+.manual-body p{font-size:14px; color:var(--muted); margin-bottom:8px; line-height:1.75}
+.manual-body p b{color:var(--ink)}
+.manual-body ol,.manual-body ul{padding-left:20px; margin-bottom:8px}
+.manual-body li{font-size:14px; color:var(--muted); line-height:1.8; margin-bottom:4px}
+.manual-body li b{color:var(--ink)}
+.manual-tip{background:#F2FBF8; border-left:3px solid var(--mint,#A9E5D8); padding:8px 12px; border-radius:0 6px 6px 0}
+.manual-table{width:100%; border-collapse:collapse; font-size:13.5px}
+.manual-table th{width:52px; text-align:left; color:#fff; background:var(--ink); font-weight:600; padding:6px 8px; border-radius:4px 0 0 4px}
+.manual-table td{padding:6px 8px; color:var(--muted); border-bottom:1px solid #EFEAE2}
+.manual-table tr:last-child td{border-bottom:0}
+@media (max-width:720px){
+  .head-actions{position:static; margin-top:12px}
+  .btn-manual{width:100%}
+  .manual-box{max-height:92vh}
+  .manual-head{padding:16px 16px 12px}
+  .manual-body{padding:4px 16px 20px}
+}
+@media print{ .manual-modal{display:none !important} }

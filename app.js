@@ -1106,6 +1106,15 @@ if (typeof window !== 'undefined') {
   $('btnSampleA').addEventListener('click', function () { loadSample('A'); });
   $('btnSampleB').addEventListener('click', function () { loadSample('B'); });
   $('copyClose').addEventListener('click', closeModal);
+  /* ---- 사용 매뉴얼 ---- */
+  function openManual() { $('manualModal').hidden = false; $('manualClose').focus(); }
+  function closeManual() { $('manualModal').hidden = true; $('btnManual').focus(); }
+  $('btnManual').addEventListener('click', openManual);
+  $('manualClose').addEventListener('click', closeManual);
+  $('manualModal').addEventListener('click', function (e) { if (e.target === $('manualModal')) closeManual(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('manualModal').hidden) closeManual();
+  });
   $('copyModal').addEventListener('click', function (e) { if (e.target === $('copyModal')) closeModal(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
 

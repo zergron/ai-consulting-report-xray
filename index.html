@@ -12,6 +12,9 @@
   <div class="head-inner">
     <h1>AI 도입 컨설팅 보고서 <span class="xray">X-ray</span></h1>
     <p class="tagline">고객사에 보고서를 제출하기 전, AI 도입 근거와 실행조건이 빠진 문장을 찾습니다.</p>
+    <div class="head-actions">
+      <button type="button" class="btn btn-manual" id="btnManual" aria-haspopup="dialog">사용 매뉴얼</button>
+    </div>
   </div>
 </header>
 
@@ -60,6 +63,77 @@
     </div>
   </div>
 </div>
+
+<div class="modal manual-modal" id="manualModal" hidden>
+  <div class="modal-box manual-box" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
+    <div class="manual-head">
+      <h3 id="manualTitle">사용 매뉴얼 — AI 도입 컨설팅 보고서 X-ray</h3>
+      <button type="button" class="btn btn-close" id="manualClose" aria-label="매뉴얼 닫기">닫기</button>
+    </div>
+
+    <div class="manual-body">
+      <section>
+        <h4>1. 이 도구는 무엇인가</h4>
+        <p>AI 도입 컨설팅 보고서를 <b>고객사에 제출하기 전에</b>, 근거와 실행조건이 빠진 문장을 찾아주는 검사 도구입니다. 보고서를 읽고 7개 항목을 문장 단위로 채점한 뒤, <b>어느 문장이 왜 걸리는지</b> 원문에 밑줄로 표시하고 수정 초안과 확인 질문을 함께 줍니다.</p>
+        <p>서버·전송·저장이 없습니다. 입력한 보고서는 브라우저 메모리에만 있고, 탭을 닫으면 사라집니다. <b>고객사 기밀 문서를 그대로 넣어도 외부로 나가지 않습니다.</b></p>
+      </section>
+
+      <section>
+        <h4>2. 3분 사용법</h4>
+        <ol>
+          <li>왼쪽 <b>보고서 본문</b> 칸에 검사할 보고서를 붙여넣습니다. AI 도입 근거·개선과제·파일럿 계획이 담긴 문단이면 됩니다.</li>
+          <li><b>[보고서 검사]</b>를 누릅니다.</li>
+          <li>오른쪽 <b>종합 판정</b>에서 점수와 <b>가장 먼저 확인할 질문 3개</b>를 봅니다.</li>
+          <li><b>점검표 M1~M7</b>을 펼쳐 항목별 판정 이유와 근거 원문을 확인합니다.</li>
+          <li><b>원문별 검토 카드</b>에서 지적된 문장과 수정 초안을 보고 <b>[수정안 복사]</b>로 가져갑니다.</li>
+          <li>맨 위 <b>[수정 지시문 복사]</b>로 작성자에게 보낼 한 통을 만듭니다.</li>
+        </ol>
+        <p class="manual-tip">처음이면 <b>[AI 초안 검사]</b>를 먼저 눌러 보십시오. 3초 안에 결과 형태를 볼 수 있습니다.</p>
+      </section>
+
+      <section>
+        <h4>3. 점수 읽는 법</h4>
+        <ul>
+          <li><b>2점</b> 충족 — 근거 또는 조건이 문서에 있습니다.</li>
+          <li><b>1점</b> 부분 — 일부만 있습니다. 빠진 것이 카드에 적힙니다.</li>
+          <li><b>0점</b> 누락 — 있어야 할 내용이 없습니다.</li>
+          <li><b>해당 없음</b> — 그 항목이 적용되지 않는 문서입니다(예: 납기 언급이 없는 보고서의 M7).</li>
+          <li><b>수동 확인</b> — 자동 판정이 어려워 사람이 봐야 합니다.</li>
+        </ul>
+        <p class="manual-tip">만점은 문서마다 다릅니다. 해당 없음이 많으면 만점이 작아지므로, <b>점수보다 "무엇이 0점인지"</b>를 먼저 보십시오.</p>
+      </section>
+
+      <section>
+        <h4>4. 7개 항목</h4>
+        <table class="manual-table">
+          <tr><th>M1</th><td>AI 도입 근거 — 문제와 관찰 근거(수치·측정 어휘)가 있는가</td></tr>
+          <tr><th>M2</th><td>효과 수치의 근거 — 출처와 산출 방법이 있는가</td></tr>
+          <tr><th>M3</th><td>현장 업무 부담 — 기존 입력·기록이 줄어드는가</td></tr>
+          <tr><th>M4</th><td>자동 판단의 예외 — 예외 조건과 대체 처리 주체가 있는가</td></tr>
+          <tr><th>M5</th><td>기존 시스템 연동 — 연동 경로와 검증 항목이 있는가</td></tr>
+          <tr><th>M6</th><td>파일럿 완료 기준 — 성공 기준·평가 담당·완료 기한</td></tr>
+          <tr><th>M7</th><td>고객 납기 판단 기준 — 기준 시점과 비교 절차</td></tr>
+        </table>
+      </section>
+
+      <section>
+        <h4>5. 결과를 쓰는 방법</h4>
+        <ul>
+          <li><b>[수정안 복사]</b> — 카드 한 건의 수정 문장을 복사합니다.</li>
+          <li><b>[수정 지시문 복사]</b> — 총평·우선 3건·요청 사항이 앞에 오고 항목별 상세가 이어집니다. 작성자에게 메일·메신저로 한 번에 보내는 용도입니다.</li>
+          <li><b>[요약 인쇄 / PDF]</b> — 내부 검토용 1장 요약과, 고객사에 전달할 지적사항 목록 중에서 고릅니다.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h4>6. 이 도구가 못 하는 것 (꼭 읽어 주십시오)</h4>
+        <p>규칙 기반 검사기입니다. <b>근거의 "표기"는 잡지만 "진위"는 판단하지 못합니다.</b> 출처가 적혀 있어도 그 자료가 실제로 존재하는지, 수치가 맞는지는 확인하지 않습니다. 문장 표현이 사전에 없으면 놓칠 수 있습니다.</p>
+        <p>따라서 <b>최종 판단은 사람이</b> 해야 합니다. 이 도구는 "빠뜨린 것을 확인하는 체크리스트"로 쓰십시오.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
 <script src="./app.js"></script>
 </body>
 </html>
