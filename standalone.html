@@ -565,6 +565,48 @@ h1{grid-column:1; align-self:end}
   .tagline{display:none}
   .head-actions{grid-row:1}
 }
+
+/* ===== 첨부 영역 (v1.5) ===== */
+.att-zone{
+  border:2px dashed #B9DCD3; border-radius:14px; padding:22px 20px; text-align:center;
+  background:linear-gradient(180deg,#F4FBF9 0%,#EEF8F5 100%);
+  transition:border-color .15s, background .15s, box-shadow .15s; margin-bottom:18px;
+}
+.att-zone.drop-hover{border-color:var(--teal); background:#E4F6F1; box-shadow:0 0 0 4px rgba(11,111,99,.08)}
+.att-title{font-size:16.5px; letter-spacing:-.02em; margin-bottom:6px; color:var(--navy)}
+.att-desc{font-size:13px; color:var(--muted); line-height:1.6; margin-bottom:14px}
+.btn-attach{width:100%; max-width:320px; margin:0 auto; display:block; font-size:15px; padding:12px 18px}
+.att-hint{font-size:11.5px; color:#7C8A89; margin:10px 0 0; letter-spacing:.01em}
+
+.att-stage{margin-bottom:14px}
+.att-steps{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,1fr); gap:6px}
+.att-steps li{
+  font-size:11.5px; color:#9AA6A4; text-align:center; position:relative; padding-top:14px; line-height:1.3;
+}
+.att-steps .dot{
+  position:absolute; top:0; left:50%; transform:translateX(-50%);
+  width:8px; height:8px; border-radius:50%; background:#D8DFDD;
+}
+.att-steps li.on{color:var(--navy); font-weight:700}
+.att-steps li.on .dot{background:var(--teal); box-shadow:0 0 0 4px rgba(11,111,99,.14)}
+.att-steps li.passed .dot{background:var(--mint)}
+
+.att-info{
+  border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:16px; background:#FCFBF8;
+}
+.att-file{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px}
+.att-badge{
+  font-size:10.5px; font-weight:800; letter-spacing:.03em; color:#fff; background:var(--navy);
+  border-radius:5px; padding:2px 6px;
+}
+.att-file strong{font-size:13.5px; color:var(--ink); word-break:break-all}
+.att-meta{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
+.att-actions{margin-top:10px; gap:6px}
+.att-actions .btn{font-size:12.5px; padding:8px 12px; flex:1 1 auto}
+@media (max-width:1000px){
+  .att-zone{padding:18px 14px}
+  .att-steps{grid-template-columns:repeat(2,1fr); row-gap:12px}
+}
 </style>
 </head>
 <body>
@@ -582,20 +624,48 @@ h1{grid-column:1; align-self:end}
 <main class="layout">
   <section class="col-input no-print" aria-label="보고서 입력">
     <div class="panel">
+      <div class="att-zone" id="attZone">
+        <h2 class="att-title">검사할 보고서를 첨부하세요</h2>
+        <p class="att-desc">파일을 여기에 끌어 놓거나 선택하면 본문을 읽고 바로 검사합니다.</p>
+        <button type="button" class="btn btn-primary btn-attach" id="btnAttach">보고서 첨부</button>
+        <p class="att-hint">PPTX · DOCX · XLSX · HWPX · PDF · TXT</p>
+        <input type="file" id="fileInput" accept=".pptx,.docx,.xlsx,.hwpx,.pdf,.txt,.md,.csv" hidden>
+      </div>
+
+      <div class="att-stage" id="attStage" hidden>
+        <ol class="att-steps">
+          <li data-step="read"><span class="dot"></span>문서 읽는 중</li>
+          <li data-step="extract"><span class="dot"></span>본문 추출 중</li>
+          <li data-step="check"><span class="dot"></span>보고서 검사 중</li>
+          <li data-step="done"><span class="dot"></span>검사 완료</li>
+        </ol>
+      </div>
+
+      <div class="att-info" id="attInfo" hidden>
+        <div class="att-file">
+          <span class="att-badge" id="attBadge">PPTX</span>
+          <strong id="attName">—</strong>
+          <span class="att-meta" id="attMeta"></span>
+        </div>
+        <div class="row att-actions">
+          <button type="button" class="btn btn-ghost" id="btnShowText">추출 본문 보기</button>
+          <button type="button" class="btn btn-ghost" id="btnReplace">파일 교체</button>
+          <button type="button" class="btn btn-ghost" id="btnDetach">첨부 해제</button>
+        </div>
+      </div>
+
       <div class="panel-head">
-        <h2>보고서 본문</h2>
+        <h2>[본문 붙여넣기]</h2>
         <span class="count" id="charCount">0자</span>
       </div>
       <textarea id="docInput" spellcheck="false" aria-label="보고서 본문 입력"
-        placeholder="검사할 보고서 본문을 붙여 넣으세요. AI 도입 근거·개선과제·파일럿 계획이 담긴 문단이면 됩니다. PPTX·DOCX·XLSX·HWPX·PDF 파일을 올려도 됩니다."></textarea>
+        placeholder="검사할 보고서 본문을 직접 붙여 넣어도 됩니다. AI 도입 근거·개선과제·파일럿 계획이 담긴 문단이면 됩니다."></textarea>
       <div class="row">
-        <button type="button" class="btn btn-primary" id="btnRun">보고서 검사</button>
+        <button type="button" class="btn" id="btnRun">본문으로 검사</button>
         <button type="button" class="btn" id="btnReset">초기화</button>
-        <button type="button" class="btn btn-file" id="btnFile">📎 문서 첨부 (PPTX·DOCX·XLSX·PDF·HWPX·TXT)</button>
-        <input type="file" id="fileInput" accept=".pptx,.docx,.xlsx,.hwpx,.pdf,.txt,.md,.csv" hidden>
       </div>
       <div class="sample">
-        <p class="sample-title">가상 기업 한울정밀 시연</p>
+        <p class="sample-title">샘플로 체험하기 — 가상 기업 한울정밀 시연</p>
         <div class="row">
           <button type="button" class="btn btn-ghost" id="btnSampleA">AI 초안 검사</button>
           <button type="button" class="btn btn-ghost" id="btnSampleB">보완본 검사</button>
@@ -1999,40 +2069,111 @@ if (typeof window !== 'undefined') {
   }
 
 
-  /* ---- 끌어다 놓기 ---- */
-  (function () {
-    var ta = $('docInput');
+  /* ---- 첨부 처리 (드래그·선택 → 추출 → 자동 검사) ---- */
+  var uploadSeq = 0;
+  var lastExtract = null;
+
+  function attStage(step, on) {
+    var box = $('attStage');
+    if (!box) return;
+    box.hidden = false;
+    box.querySelectorAll('li').forEach(function (li) {
+      var d = li.getAttribute('data-step');
+      li.classList.toggle('on', d === step);
+      li.classList.toggle('passed', on && on.indexOf(d) > -1 && on.indexOf(d) < on.indexOf(step));
+    });
+  }
+  function attStageHide() { var b = $('attStage'); if (b) { b.hidden = true; } }
+
+  function resetAttachmentView() {
+    $('attInfo').hidden = true;
+    $('attName').textContent = '—';
+    $('attMeta').textContent = '';
+    $('attBadge').textContent = '';
+    attStageHide();
+  }
+
+  function clearResultForNewFile() {
+    state.result = null;
+    state.checkedText = '';
+    renderEmpty();
+  }
+
+  function extOf(name) { return (name.split('.').pop() || '').toUpperCase(); }
+
+  function handleFile(f) {
+    if (!f) return;
+    var seq = ++uploadSeq;
+    clearResultForNewFile();
+    resetAttachmentView();
+    attStage('read', []);
+
+    $('attInfo').hidden = false;
+    $('attBadge').textContent = extOf(f.name);
+    $('attName').textContent = f.name;
+    $('attMeta').textContent = (f.size / 1024).toFixed(0) + 'KB · 읽는 중…';
+
+    readUpload(f).then(function (text) {
+      if (seq !== uploadSeq) return;              /* 더 최근 파일이 있으면 무시 */
+      if (!text || !text.replace(/\s/g, '')) throw new Error('본문이 비어 있습니다.');
+      attStage('extract', ['read', 'extract']);
+      input.value = text;
+      updateCount();
+      lastExtract = { name: f.name, text: text };
+      $('attMeta').textContent = (f.size / 1024).toFixed(0) + 'KB · ' +
+        text.replace(/\s/g, '').length + '자 추출';
+      attStage('check', ['read', 'extract']);
+      var res = X.analyze(text);
+      if (seq !== uploadSeq) return;
+      render(res);
+      state.checkedText = input.value;
+      attStage('done', ['read', 'extract', 'check']);
+      $('attMeta').textContent = (f.size / 1024).toFixed(0) + 'KB · ' +
+        text.replace(/\s/g, '').length + '자 · ' + res.score + '/' + res.max + ' 검사 완료';
+    })['catch'](function (e) {
+      if (seq !== uploadSeq) return;
+      attStageHide();
+      $('attMeta').textContent = '읽지 못했습니다';
+      toast((e && e.message) || '파일을 읽지 못했습니다.');
+    });
+  }
+
+  $('btnAttach').addEventListener('click', function () { $('fileInput').click(); });
+  $('btnReplace').addEventListener('click', function () { $('fileInput').click(); });
+  $('fileInput').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    handleFile(f);
+  });
+  $('btnDetach').addEventListener('click', function () {
+    uploadSeq++;
+    lastExtract = null;
+    input.value = '';
+    updateCount();
+    resetAttachmentView();
+    clearResultForNewFile();
+    toast('첨부를 해제했습니다.');
+  });
+  $('btnShowText').addEventListener('click', function () {
+    input.focus();
+    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (input.setSelectionRange) { input.setSelectionRange(0, 0); }
+  });
+
+  /* 드래그 앤 드롭: 첨부 영역 + 본문칸 */
+  ['attZone', 'docInput'].forEach(function (id) {
+    var el = $(id);
+    if (!el) return;
     ['dragenter', 'dragover'].forEach(function (ev) {
-      ta.addEventListener(ev, function (e) { e.preventDefault(); ta.classList.add('drop-hover'); });
+      el.addEventListener(ev, function (e) { e.preventDefault(); el.classList.add('drop-hover'); });
     });
     ['dragleave', 'drop'].forEach(function (ev) {
-      ta.addEventListener(ev, function (e) { e.preventDefault(); ta.classList.remove('drop-hover'); });
+      el.addEventListener(ev, function (e) { e.preventDefault(); el.classList.remove('drop-hover'); });
     });
-    ta.addEventListener('drop', function (e) {
+    el.addEventListener('drop', function (e) {
       var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (!f) return;
-      toast('파일을 읽는 중입니다…');
-      readUpload(f).then(function (text) {
-        input.value = text;
-        toast(f.name + ' — ' + text.replace(/\\s/g, '').length + '자를 읽었습니다. 검사합니다.');
-        run();
-      })['catch'](function (err) { toast((err && err.message) || '파일을 읽지 못했습니다.'); });
+      if (f) handleFile(f);
     });
-  })();
-
-  /* ---- 파일 업로드 버튼 ---- */
-  $('btnFile').addEventListener('click', function () { $('fileInput').click(); });
-  $('fileInput').addEventListener('change', function () {
-    var self = this, f = self.files && self.files[0];
-    if (!f) return;
-    toast('파일을 읽는 중입니다…');
-    readUpload(f).then(function (text) {
-      input.value = text;
-      toast(f.name + ' — ' + text.replace(/\s/g, '').length + '자를 읽었습니다. 검사합니다.');
-      run();
-    })['catch'](function (e) {
-      toast((e && e.message) || '파일을 읽지 못했습니다.');
-    })['finally'](function () { self.value = ''; });
   });
 
   /* ---- 사용 매뉴얼 ---- */

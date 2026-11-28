@@ -21,20 +21,48 @@
 <main class="layout">
   <section class="col-input no-print" aria-label="보고서 입력">
     <div class="panel">
+      <div class="att-zone" id="attZone">
+        <h2 class="att-title">검사할 보고서를 첨부하세요</h2>
+        <p class="att-desc">파일을 여기에 끌어 놓거나 선택하면 본문을 읽고 바로 검사합니다.</p>
+        <button type="button" class="btn btn-primary btn-attach" id="btnAttach">보고서 첨부</button>
+        <p class="att-hint">PPTX · DOCX · XLSX · HWPX · PDF · TXT</p>
+        <input type="file" id="fileInput" accept=".pptx,.docx,.xlsx,.hwpx,.pdf,.txt,.md,.csv" hidden>
+      </div>
+
+      <div class="att-stage" id="attStage" hidden>
+        <ol class="att-steps">
+          <li data-step="read"><span class="dot"></span>문서 읽는 중</li>
+          <li data-step="extract"><span class="dot"></span>본문 추출 중</li>
+          <li data-step="check"><span class="dot"></span>보고서 검사 중</li>
+          <li data-step="done"><span class="dot"></span>검사 완료</li>
+        </ol>
+      </div>
+
+      <div class="att-info" id="attInfo" hidden>
+        <div class="att-file">
+          <span class="att-badge" id="attBadge">PPTX</span>
+          <strong id="attName">—</strong>
+          <span class="att-meta" id="attMeta"></span>
+        </div>
+        <div class="row att-actions">
+          <button type="button" class="btn btn-ghost" id="btnShowText">추출 본문 보기</button>
+          <button type="button" class="btn btn-ghost" id="btnReplace">파일 교체</button>
+          <button type="button" class="btn btn-ghost" id="btnDetach">첨부 해제</button>
+        </div>
+      </div>
+
       <div class="panel-head">
-        <h2>보고서 본문</h2>
+        <h2>[본문 붙여넣기]</h2>
         <span class="count" id="charCount">0자</span>
       </div>
       <textarea id="docInput" spellcheck="false" aria-label="보고서 본문 입력"
-        placeholder="검사할 보고서 본문을 붙여 넣으세요. AI 도입 근거·개선과제·파일럿 계획이 담긴 문단이면 됩니다. PPTX·DOCX·XLSX·HWPX·PDF 파일을 올려도 됩니다."></textarea>
+        placeholder="검사할 보고서 본문을 직접 붙여 넣어도 됩니다. AI 도입 근거·개선과제·파일럿 계획이 담긴 문단이면 됩니다."></textarea>
       <div class="row">
-        <button type="button" class="btn btn-primary" id="btnRun">보고서 검사</button>
+        <button type="button" class="btn" id="btnRun">본문으로 검사</button>
         <button type="button" class="btn" id="btnReset">초기화</button>
-        <button type="button" class="btn btn-file" id="btnFile">📎 문서 첨부 (PPTX·DOCX·XLSX·PDF·HWPX·TXT)</button>
-        <input type="file" id="fileInput" accept=".pptx,.docx,.xlsx,.hwpx,.pdf,.txt,.md,.csv" hidden>
       </div>
       <div class="sample">
-        <p class="sample-title">가상 기업 한울정밀 시연</p>
+        <p class="sample-title">샘플로 체험하기 — 가상 기업 한울정밀 시연</p>
         <div class="row">
           <button type="button" class="btn btn-ghost" id="btnSampleA">AI 초안 검사</button>
           <button type="button" class="btn btn-ghost" id="btnSampleB">보완본 검사</button>

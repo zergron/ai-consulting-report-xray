@@ -1298,40 +1298,111 @@ if (typeof window !== 'undefined') {
   }
 
 
-  /* ---- 끌어다 놓기 ---- */
-  (function () {
-    var ta = $('docInput');
+  /* ---- 첨부 처리 (드래그·선택 → 추출 → 자동 검사) ---- */
+  var uploadSeq = 0;
+  var lastExtract = null;
+
+  function attStage(step, on) {
+    var box = $('attStage');
+    if (!box) return;
+    box.hidden = false;
+    box.querySelectorAll('li').forEach(function (li) {
+      var d = li.getAttribute('data-step');
+      li.classList.toggle('on', d === step);
+      li.classList.toggle('passed', on && on.indexOf(d) > -1 && on.indexOf(d) < on.indexOf(step));
+    });
+  }
+  function attStageHide() { var b = $('attStage'); if (b) { b.hidden = true; } }
+
+  function resetAttachmentView() {
+    $('attInfo').hidden = true;
+    $('attName').textContent = '—';
+    $('attMeta').textContent = '';
+    $('attBadge').textContent = '';
+    attStageHide();
+  }
+
+  function clearResultForNewFile() {
+    state.result = null;
+    state.checkedText = '';
+    renderEmpty();
+  }
+
+  function extOf(name) { return (name.split('.').pop() || '').toUpperCase(); }
+
+  function handleFile(f) {
+    if (!f) return;
+    var seq = ++uploadSeq;
+    clearResultForNewFile();
+    resetAttachmentView();
+    attStage('read', []);
+
+    $('attInfo').hidden = false;
+    $('attBadge').textContent = extOf(f.name);
+    $('attName').textContent = f.name;
+    $('attMeta').textContent = (f.size / 1024).toFixed(0) + 'KB · 읽는 중…';
+
+    readUpload(f).then(function (text) {
+      if (seq !== uploadSeq) return;              /* 더 최근 파일이 있으면 무시 */
+      if (!text || !text.replace(/\s/g, '')) throw new Error('본문이 비어 있습니다.');
+      attStage('extract', ['read', 'extract']);
+      input.value = text;
+      updateCount();
+      lastExtract = { name: f.name, text: text };
+      $('attMeta').textContent = (f.size / 1024).toFixed(0) + 'KB · ' +
+        text.replace(/\s/g, '').length + '자 추출';
+      attStage('check', ['read', 'extract']);
+      var res = X.analyze(text);
+      if (seq !== uploadSeq) return;
+      render(res);
+      state.checkedText = input.value;
+      attStage('done', ['read', 'extract', 'check']);
+      $('attMeta').textContent = (f.size / 1024).toFixed(0) + 'KB · ' +
+        text.replace(/\s/g, '').length + '자 · ' + res.score + '/' + res.max + ' 검사 완료';
+    })['catch'](function (e) {
+      if (seq !== uploadSeq) return;
+      attStageHide();
+      $('attMeta').textContent = '읽지 못했습니다';
+      toast((e && e.message) || '파일을 읽지 못했습니다.');
+    });
+  }
+
+  $('btnAttach').addEventListener('click', function () { $('fileInput').click(); });
+  $('btnReplace').addEventListener('click', function () { $('fileInput').click(); });
+  $('fileInput').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    handleFile(f);
+  });
+  $('btnDetach').addEventListener('click', function () {
+    uploadSeq++;
+    lastExtract = null;
+    input.value = '';
+    updateCount();
+    resetAttachmentView();
+    clearResultForNewFile();
+    toast('첨부를 해제했습니다.');
+  });
+  $('btnShowText').addEventListener('click', function () {
+    input.focus();
+    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (input.setSelectionRange) { input.setSelectionRange(0, 0); }
+  });
+
+  /* 드래그 앤 드롭: 첨부 영역 + 본문칸 */
+  ['attZone', 'docInput'].forEach(function (id) {
+    var el = $(id);
+    if (!el) return;
     ['dragenter', 'dragover'].forEach(function (ev) {
-      ta.addEventListener(ev, function (e) { e.preventDefault(); ta.classList.add('drop-hover'); });
+      el.addEventListener(ev, function (e) { e.preventDefault(); el.classList.add('drop-hover'); });
     });
     ['dragleave', 'drop'].forEach(function (ev) {
-      ta.addEventListener(ev, function (e) { e.preventDefault(); ta.classList.remove('drop-hover'); });
+      el.addEventListener(ev, function (e) { e.preventDefault(); el.classList.remove('drop-hover'); });
     });
-    ta.addEventListener('drop', function (e) {
+    el.addEventListener('drop', function (e) {
       var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (!f) return;
-      toast('파일을 읽는 중입니다…');
-      readUpload(f).then(function (text) {
-        input.value = text;
-        toast(f.name + ' — ' + text.replace(/\\s/g, '').length + '자를 읽었습니다. 검사합니다.');
-        run();
-      })['catch'](function (err) { toast((err && err.message) || '파일을 읽지 못했습니다.'); });
+      if (f) handleFile(f);
     });
-  })();
-
-  /* ---- 파일 업로드 버튼 ---- */
-  $('btnFile').addEventListener('click', function () { $('fileInput').click(); });
-  $('fileInput').addEventListener('change', function () {
-    var self = this, f = self.files && self.files[0];
-    if (!f) return;
-    toast('파일을 읽는 중입니다…');
-    readUpload(f).then(function (text) {
-      input.value = text;
-      toast(f.name + ' — ' + text.replace(/\s/g, '').length + '자를 읽었습니다. 검사합니다.');
-      run();
-    })['catch'](function (e) {
-      toast((e && e.message) || '파일을 읽지 못했습니다.');
-    })['finally'](function () { self.value = ''; });
   });
 
   /* ---- 사용 매뉴얼 ---- */
